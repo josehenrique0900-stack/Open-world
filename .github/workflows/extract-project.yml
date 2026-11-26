@@ -1,0 +1,44 @@
+name: Extract Unity Project
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download repository
+        uses: actions/checkout@v4
+
+      - name: Extract project
+        run: |
+          mkdir extracted
+          unzip -q "OPEN WORLD.zip" -d extracted
+
+          ASSETS=$(find extracted -type d -name Assets -print -quit)
+
+          if [ -z "$ASSETS" ]; then
+            echo "Assets folder not found"
+            exit 1
+          fi
+
+          ROOT=$(dirname "$ASSETS")
+
+          test -d "$ROOT/Packages"
+          test -d "$ROOT/ProjectSettings"
+
+          cp -a "$ROOT/Assets" .
+          cp -a "$ROOT/Packages" .
+          cp -a "$ROOT/ProjectSettings" .
+
+      - name: Save project
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Assets Packages ProjectSettings
+          git commit -m "Add Unity project files" || exit 0
+          git push
